@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sonni top!</title>
+<style>
+  :root {
+    --bg1: #1e1b4b;
+    --bg2: #4c1d95;
+    --card: rgba(255,255,255,0.08);
+    --accent: #a78bfa;
+    --accent2: #f472b6;
+    --text: #f5f3ff;
+    --muted: #c4b5fd;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: radial-gradient(circle at 20% 20%, var(--bg2), var(--bg1) 70%);
+    color: var(--text);
+    padding: 20px;
+  }
+  .card {
+    width: 100%;
+    max-width: 420px;
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 20px;
+    padding: 32px 28px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    text-align: center;
+  }
+  h1 {
+    margin: 0 0 4px;
+    font-size: 1.8rem;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  p.sub {
+    margin: 0 0 24px;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+  .input-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  input[type=number] {
+    flex: 1;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(0,0,0,0.25);
+    color: var(--text);
+    font-size: 1.1rem;
+    outline: none;
+    transition: border 0.2s;
+  }
+  input[type=number]:focus { border-color: var(--accent); }
+  button {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    color: #1e1b4b;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  button:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(167,139,250,0.4); }
+  button:active { transform: translateY(0); }
+  button.secondary {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.3);
+    color: var(--text);
+  }
+  #message {
+    min-height: 32px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 14px;
+    transition: color 0.2s;
+  }
+  .stats {
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-bottom: 10px;
+  }
+  .bar {
+    height: 6px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.15);
+    overflow: hidden;
+    margin-bottom: 22px;
+  }
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 0.3s ease;
+  }
+  .history {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+    min-height: 30px;
+  }
+  .chip {
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    background: rgba(255,255,255,0.1);
+  }
+  .chip.high { color: #fca5a5; }
+  .chip.low { color: #93c5fd; }
+  .chip.win { color: #86efac; font-weight: 700; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Sonni top! 🎯</h1>
+    <p class="sub">1 dan 100 gacha bo'lgan sonni o'ylab qo'ydim. Topa olasizmi?</p>
+
+    <div class="stats">
+      <span id="attemptsLabel">Urinishlar: 0</span>
+      <span id="rangeLabel">Diapazon: 1 - 100</span>
+    </div>
+    <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+
+    <div class="input-row">
+      <input type="number" id="guessInput" min="1" max="100" placeholder="Raqam kiriting">
+      <button id="guessBtn">Tekshirish</button>
+    </div>
+
+    <div id="message">Boshlash uchun raqam kiriting 👇</div>
+
+    <div class="history" id="history"></div>
+
+    <div style="margin-top:20px;">
+      <button class="secondary" id="resetBtn">🔄 Qayta boshlash</button>
+    </div>
+  </div>
+
+<script>
+  const MIN = 1, MAX = 100;
+  let target, attempts, minGuess, maxGuess, over;
+
+  const guessInput = document.getElementById('guessInput');
+  const guessBtn = document.getElementById('guessBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const message = document.getElementById('message');
+  const attemptsLabel = document.getElementById('attemptsLabel');
+  const rangeLabel = document.getElementById('rangeLabel');
+  const barFill = document.getElementById('barFill');
+  const history = document.getElementById('history');
+
+  function newGame() {
+    target = Math.floor(Math.random() * (MAX - MIN + 1)) + MIN;
+    attempts = 0;
+    minGuess = MIN;
+    maxGuess = MAX;
+    over = false;
+    message.textContent = 'Boshlash uchun raqam kiriting 👇';
+    message.style.color = '';
+    attemptsLabel.textContent = 'Urinishlar: 0';
+    rangeLabel.textContent = `Diapazon: ${MIN} - ${MAX}`;
+    barFill.style.width = '0%';
+    history.innerHTML = '';
+    guessInput.value = '';
+    guessInput.disabled = false;
+    guessBtn.disabled = false;
+    guessInput.focus();
+  }
+
+  function addChip(text, cls) {
+    const chip = document.createElement('span');
+    chip.className = 'chip ' + cls;
+    chip.textContent = text;
+    history.appendChild(chip);
+  }
+
+  function submitGuess() {
+    if (over) return;
+    const val = Number(guessInput.value);
+    if (!guessInput.value || val < MIN || val > MAX || !Number.isInteger(val)) {
+      message.style.color = '#fca5a5';
+      message.textContent = `Iltimos, ${MIN} dan ${MAX} gacha butun son kiriting.`;
+      return;
+    }
+
+    attempts++;
+    attemptsLabel.textContent = `Urinishlar: ${attempts}`;
+
+    if (val === target) {
+      message.style.color = '#86efac';
+      message.textContent = `🎉 Topdingiz! Javob ${target} edi. ${attempts} ta urinishda!`;
+      addChip(`${val} ✔`, 'win');
+      barFill.style.width = '100%';
+      over = true;
+      guessInput.disabled = true;
+      guessBtn.disabled = true;
+      return;
+    }
+
+    if (val < target) {
+      minGuess = Math.max(minGuess, val + 1);
+      message.style.color = '#93c5fd';
+      message.textContent = `⬆ Kattaroq son kiriting.`;
+      addChip(`${val} ↑`, 'low');
+    } else {
+      maxGuess = Math.min(maxGuess, val - 1);
+      message.style.color = '#fca5a5';
+      message.textContent = `⬇ Kichikroq son kiriting.`;
+      addChip(`${val} ↓`, 'high');
+    }
+
+    rangeLabel.textContent = `Diapazon: ${minGuess} - ${maxGuess}`;
+    const progress = Math.min(100, (attempts / 10) * 100);
+    barFill.style.width = progress + '%';
+    guessInput.value = '';
+    guessInput.focus();
+  }
+
+  guessBtn.addEventListener('click', submitGuess);
+  guessInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') submitGuess();
+  });
+  resetBtn.addEventListener('click', newGame);
+
+  newGame();
+</script>
+</body>
+</html>
